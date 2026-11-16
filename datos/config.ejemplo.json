@@ -1,0 +1,6 @@
+﻿{
+  "adb": "C:\\Program Files\\White Intelligence\\bin\\adb.exe",
+  "puertos_adb": [5037, 5038],
+  "nombre_granja": "GRANJA",
+  "firma": "fixes"
+}

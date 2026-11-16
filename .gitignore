@@ -1,0 +1,8 @@
+# Datos de cada instalaci?n (claves de proxies, series, historial): NUNCA al repo
+datos/*
+!datos/*.ejemplo.*
+logs/
+videos/
+fondos/
+tools/*.exe
+*.log
