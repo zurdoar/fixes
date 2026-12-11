@@ -4,7 +4,10 @@ Panel para Windows que mantiene en orden una **granja de celulares Android** con
 
 | Botón | Qué hace |
 |---|---|
-| **ARRANCAR** (verde) | Lo que se hace al prender la PC: fecha y hora, zona horaria según el proxy, pantallas en vertical, proxies prendidos y estado |
+| **ARRANCAR** (verde) | Lo que se hace al prender la PC: solo USB, sin cartel USB, fecha y hora, zona horaria según el proxy, pantallas en vertical, proxies prendidos y estado |
+| Solo USB | Deja todos los celulares por USB en **un solo servidor ADB** (el 5037): cierra el 5038 y corta las conexiones por Wi-Fi. Además, un vigilante lo revisa solo cada 2 minutos |
+| Sin / Con cartel USB | Saca el cartel "¿Permitir acceso a datos del teléfono?" que Samsung muestra cada vez que se reconecta el cable |
+| Ver vigilante | Lo que el vigilante tuvo que arreglar hoy |
 | **APAGAR** (negro) | Apaga los celulares de forma ordenada y avisa cuándo es seguro cortar la corriente de la box |
 | Prender / Apagar proxies | Super Proxy en todos los celulares |
 | Cargar lista de proxies | Pegás `ip:puerto:usuario:clave`, uno por celular; prueba cada proxy y lo carga |

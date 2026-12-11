@@ -30,7 +30,9 @@ $cfg = Get-Content $cfgF -Raw -Encoding UTF8 | ConvertFrom-Json
 Paso 'Celulares conectados por ADB'
 $series = @()
 if ($adb) {
-  foreach ($p in @($cfg.puertos_adb)) {
+  # el principal y los extra que ya estén prendidos (preguntarle a un servidor apagado lo prende)
+  $vivos = @($cfg.puertos_adb)[0], @(@($cfg.puertos_adb) | Select -Skip 1 | ? { Get-NetTCPConnection -State Listen -LocalPort $_ -EA 0 })
+  foreach ($p in @($vivos | % { $_ })) {
     & $adb -P $p devices 2>$null | Select-String '^\S+\s+device$' | % { ($_ -split '\s+')[0] } | ? { $_ -notmatch ':' -and $_ -notin $series } | % { $series += $_ }
   }
 }
@@ -58,7 +60,24 @@ Paso 'Grabador de pantalla (ffmpeg, opcional)'
 if ((Test-Path (Join-Path $RAIZ 'tools\ffmpeg.exe')) -or (Get-Command ffmpeg -EA 0)) { Bien 'ffmpeg encontrado' }
 else { Ojo 'No hay ffmpeg: el botón Grabar pantalla no va a andar. Se instala con:  winget install Gyan.FFmpeg' }
 
-# 7) Acceso directo
+# 7) Vigilante Solo USB: tarea programada que cada 2 minutos deja todos los celulares por USB
+#    en el servidor ADB principal (cierra el 5038, corta conexiones por Wi-Fi). Necesita administrador.
+Paso 'Vigilante Solo USB (tarea Granja-SoloUSB, cada 2 min)'
+$tarea = 'Granja-SoloUSB'
+if (Get-ScheduledTask -TaskName $tarea -EA 0) { Bien 'ya existe, no la toco' }
+else {
+  try {
+    $acc = New-ScheduledTaskAction -Execute 'powershell.exe' -WorkingDirectory $RAIZ -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$RAIZ\acciones\solo_usb.ps1`" -vigilante"
+    $cada2 = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 2)
+    $alPrender = New-ScheduledTaskTrigger -AtStartup
+    $quien = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType S4U -RunLevel Highest
+    $ajustes = New-ScheduledTaskSettingsSet -Hidden -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
+    Register-ScheduledTask -TaskName $tarea -Action $acc -Trigger $cada2, $alPrender -Principal $quien -Settings $ajustes -ErrorAction Stop | Out-Null
+    Bien 'creada: arregla sola los celulares que se pasan al 5038 o por Wi-Fi (log en logs\vigilante_*.txt)'
+  } catch { Ojo "No pude crear la tarea: abrí PowerShell como administrador y corré el instalador de nuevo. ($($_.Exception.Message))" }
+}
+
+# 8) Acceso directo
 Paso 'Acceso directo en el escritorio'
 $esc = [Environment]::GetFolderPath('Desktop')
 $w = New-Object -ComObject WScript.Shell

@@ -16,7 +16,8 @@ $bloque = {
   }
   @{ ok = $false; msg = 'sigue prendido: no respondió al apagado' }
 }
-$res = Invoke-Paralelo (Get-Telefonos -soloConectados) $bloque @($CFG.puertos_adb)
+# servidores ADB a revisar: el principal y los extra que ya estén prendidos (preguntarle a uno apagado lo prende)
+$res = Invoke-Paralelo (Get-Telefonos -soloConectados) $bloque @(Get-PuertosVivos)
 Show-Resultado $res 'Apagar celulares'
 # esperar a que terminen de apagarse (unos 10 s desde la orden)
 $falta = 10 - [int]((Get-Date) - $t0).TotalSeconds

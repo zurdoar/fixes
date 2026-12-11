@@ -22,7 +22,9 @@ Hacé una cosa por vez y comprobá cada paso antes de seguir.
 
 - **Super Proxy** (`com.scheler.superproxy`) instalado en cada celular, con un perfil HTTP. Mientras la VPN está prendida, el reloj de la app no deja leer la pantalla con uiautomator. Por eso **apagar** toca a ciegas en (540,1697) o (540,1530), que es la pantalla de 1080x2220 de un Samsung S21 Ultra. En otro modelo hay que medir y cambiar esas coordenadas en `acciones\superproxy.ps1` y `acciones\cargar_uno.ps1`.
 - **Fondos:** usa la app auxiliar `org.mistkeith.setwallpaper`, que algunos programas de granja instalan. Si no está, buscá otra forma o salteá ese botón.
-- **Dos servidores ADB:** White Intelligence corre dos (puertos 5037 y 5038) y un celular que se reinicia puede quedar en cualquiera. `comun.ps1` busca en los puertos de `config.json` (`puertos_adb`).
+- **Un solo servidor ADB (el principal):** White Intelligence corre dos (puertos 5037 y 5038) y un celular que se reinicia puede quedar en el 5038. El panel de la granja (White Automation) solo mira el **primero** de `puertos_adb` en `config.json`, así que ahí se ven "Desconectados". **Solo USB** (`acciones\solo_usb.ps1`) cierra el 5038 (los celulares vuelven solos al principal en segundos), corta las conexiones por Wi-Fi (IP:5555) y cierra el `adb tcpip` abierto. La tarea **Granja-SoloUSB** (la crea `instalar.ps1`, cada 2 min, con `-vigilante`) lo hace sola y anota en `logs\vigilante_*.txt` solo cuando arregló algo.
+- **Ojo:** cualquier `adb -P 5038 ...` **prende** ese servidor si estaba apagado. A los puertos extra solo se les habla si ya escuchan (`Test-Puerto` / `Get-PuertosVivos` en `comun.ps1`).
+- **Cartel "¿Permitir acceso a datos del teléfono?"** (Samsung, cada vez que el USB se reconecta): **Sin cartel USB** (`sin_cartel.ps1`) apaga `com.samsung.android.mtp` y queda en "Denegar" fijo; ADB sigue igual. `-deshacer` lo vuelve.
 - **Celulares sin batería, alimentados por la box:** al apagarlos, la box los vuelve a prender sola. **APAGAR** avisa a los ~11 s el momento seguro para cortar la corriente.
 
 ## Problemas conocidos (ya resueltos en el código)

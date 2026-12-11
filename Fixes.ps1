@@ -8,6 +8,7 @@ $cfgArchivo = Join-Path $RAIZ 'datos\config.json'
 $cfg = $null; if (Test-Path $cfgArchivo) { try { $cfg = Get-Content $cfgArchivo -Raw -Encoding UTF8 | ConvertFrom-Json } catch {} }
 $NOMBRE = if ($cfg -and $cfg.nombre_granja) { [string]$cfg.nombre_granja } else { 'GRANJA' }
 $FIRMA = if ($cfg -and $cfg.firma) { [string]$cfg.firma } else { 'fixes' }
+$PUERTO1 = if ($cfg -and $cfg.puertos_adb) { [int]@($cfg.puertos_adb)[0] } else { 5037 }
 $asigArchivo = Join-Path $RAIZ 'datos\asignacion.txt'
 $CANTIDAD = if (Test-Path $asigArchivo) { @(Get-Content $asigArchivo -Encoding UTF8 | ? { $_ -match '^#\d+\s' }).Count } else { 0 }
 $SALIDA = Join-Path $env:TEMP 'fixes_salida.txt'
@@ -174,7 +175,7 @@ BotonGrande '▶   ARRANCAR' ([Drawing.Color]::FromArgb(46, 160, 90)) ([Drawing.
   Correr 'ARRANCAR (fecha, zona, vertical, proxies)' 'arrancar.ps1'
 }
 $ayuda = New-Object Windows.Forms.Label; $ayuda.Size = New-Object Drawing.Size(276, 18); $ayuda.ForeColor = [Drawing.Color]::Gray
-$ayuda.Font = New-Object Drawing.Font('Segoe UI', 8); $ayuda.Text = 'fecha y hora · zona EE.UU. · vertical · proxies · estado'
+$ayuda.Font = New-Object Drawing.Font('Segoe UI', 8); $ayuda.Text = 'solo USB · sin cartel · hora · zona · vertical · proxies'
 $botones.Controls.Add($ayuda)
 BotonGrande '■   APAGAR' $negro ([Drawing.Color]::FromArgb(50, 50, 55)) {
   $sel = [string]$combo.SelectedItem
@@ -229,6 +230,16 @@ if (Test-Path $asig) {
 }
 $combo.SelectedIndex = 0
 $botones.Controls.Add($combo); [void]$todos.Add($combo)
+
+Seccion 'USB (la box)'
+Boton "Solo USB  ·  todos en el $PUERTO1" { Correr "Solo USB (servidor $PUERTO1, sin Wi-Fi)" 'solo_usb.ps1' } 270
+Boton 'Sin cartel USB' { Correr 'Sin cartel USB (Denegar fijo)' 'sin_cartel.ps1' }
+Boton 'Con cartel USB' { Correr 'Con cartel USB' 'sin_cartel.ps1' '-deshacer' }
+Boton 'Ver vigilante' {
+  $f = Join-Path $HISTORIAL ('vigilante_{0}.txt' -f (Get-Date -Format 'yyyy-MM-dd'))
+  if (-not (Test-Path $f)) { [IO.File]::WriteAllText($f, "Hoy el vigilante (tarea Granja-SoloUSB, cada 2 min) no tuvo que arreglar nada.`r`n", (New-Object Text.UTF8Encoding $true)) }
+  Start-Process notepad.exe $f
+} 270
 
 Seccion 'Proxies'
 Boton '▶  Prender proxies' { Correr 'Prender proxies' 'superproxy.ps1' '-accion prender' }

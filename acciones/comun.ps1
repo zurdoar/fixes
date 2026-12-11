@@ -26,11 +26,20 @@ $Global:ADB = Find-Adb $CFG
 if (-not $ADB) { Write-Output 'ERR no encuentro adb.exe: poné la ruta en datos\config.json ("adb")'; exit 1 }
 
 # Algunos programas de granja (White Intelligence) usan dos servidores ADB (5037 y 5038):
-# cada teléfono puede estar en cualquiera. Los puertos salen de la configuración.
+# cada teléfono puede estar en cualquiera. Los puertos salen de la configuración (puertos_adb).
+# El PRIMERO es el principal: el único que mira el panel del programa de la granja (White Automation).
+# OJO: preguntarle algo a un servidor apagado ("adb -P 5038 ...") lo PRENDE, y después se queda con
+# los teléfonos que se reconectan. Por eso a los puertos extra solo se les habla si ya están prendidos.
+$Global:PRINCIPAL = [int]@($CFG.puertos_adb)[0]
+$Global:EXTRAS = @(@($CFG.puertos_adb) | Select-Object -Skip 1 | % { [int]$_ })
+function Test-Puerto([int]$p) { [bool](Get-NetTCPConnection -State Listen -LocalPort $p -ErrorAction SilentlyContinue) }
+function Get-Lista([int]$p) { & $ADB -P $p devices 2>$null | Select-String '^\S+\s+device$' | % { ($_ -split '\s+')[0] } }
+# Servidores a revisar: el principal y los extra que ya estén prendidos
+function Get-PuertosVivos { @($PRINCIPAL) + @($EXTRAS | ? { Test-Puerto $_ }) }
 $Global:PUERTOS = @{}
 function Get-Conectados {
   $Global:PUERTOS = @{}
-  foreach ($p in @($CFG.puertos_adb)) {
+  foreach ($p in Get-PuertosVivos) {
     & $ADB -P $p devices 2>$null | Select-String '^\S+\s+device$' | % { ($_ -split '\s+')[0] } | ? { $_ -notmatch ':' } | % { if (-not $PUERTOS[$_]) { $PUERTOS[$_] = $p } }
   }
   $PUERTOS.Keys
